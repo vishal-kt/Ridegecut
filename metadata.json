@@ -1,0 +1,6 @@
+{
+  "name": "Ridgecut",
+  "description": "Original browser-based first-person downhill mountain biking game with custom suspension physics, forested spline tracks, and procedural audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

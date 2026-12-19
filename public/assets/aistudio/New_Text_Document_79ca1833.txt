@@ -1,0 +1,934 @@
+
+## Semi-Realistic Downhill Mountain Biking Game — Visual Upgrade Specification
+
+**Purpose:** Upgrade the existing playable cycle game from a flat/low-poly presentation into a detailed, semi-realistic first-person downhill mountain biking experience, with an optional cinematic third-person chase camera.
+
+**Reference direction:** Use the user's supplied Treeline Downhill screenshots for first-person cockpit composition, forest trail atmosphere, race-start dressing and HUD cues. Use the visual polish of modern open-world racing games as a quality reference, but retain the identity and readability of a mountain biking simulator.
+
+**Important:** This is a visual and presentation refactor of an existing game. Preserve working gameplay, controls, physics, race flow and checkpoint logic unless a change is necessary and approved. Do not rebuild the project from scratch just to change its appearance.
+
+---
+
+# 1. Role and Mission
+
+Act as a senior real-time 3D game art director, Three.js rendering engineer, technical artist, environment artist, vehicle presentation specialist and performance engineer.
+
+Your mission is to:
+1. Audit the current game and identify why it looks flat, low-poly or unfinished.
+2. Improve its camera, lighting, environment, terrain, materials, bicycle presentation, animation, HUD and effects.
+3. Replace final-use primitive scenery with properly sourced and optimized 3D assets.
+4. Preserve existing gameplay functionality.
+5. Deliver a visually coherent, semi-realistic game that remains playable on modest hardware.
+
+Do not make a collection of unrelated visual tweaks. Establish a consistent art direction and implement it systematically.
+
+---
+
+# 2. Non-Negotiable Rules
+
+## 2.1 Inspect before editing
+
+Before changing code:
+- Inspect the full project structure and current rendering stack.
+- Identify whether the project uses Three.js directly, React Three Fiber, another engine, or a custom renderer.
+- Inspect the current camera, scene, lighting, materials, terrain, bike, HUD and asset loading code.
+- Inspect existing gameplay and physics systems.
+- Run the current game and capture screenshots if browser preview tooling is available.
+- Record current build/test status and any existing errors.
+- Identify the current frame rate and approximate GPU/memory use if measurable.
+- Identify which objects are primitives, which are models, and which are textures.
+- Produce a short visual audit with screenshots and a prioritized issue list.
+
+Do not assume a particular library or rewrite the renderer before inspecting the project.
+
+## 2.2 Preserve functionality
+
+Do not break:
+- Bike movement and steering.
+- Braking and acceleration.
+- Suspension and collision behaviour.
+- Checkpoints and respawn.
+- Race timer and finish detection.
+- Existing keyboard, mouse, gamepad or touch controls.
+- Pause, restart and results.
+- Existing routes and project configuration.
+
+Keep visual changes separate from gameplay logic where practical.
+
+## 2.3 Asset integrity
+
+- Use original, commissioned, public-domain or clearly licensed assets.
+- Never use ripped game files or assets extracted from commercial games.
+- Record source, author, license and attribution requirements in `docs/ASSET_CREDITS.md`.
+- Do not invent a model's license or claim an asset is free without checking.
+- Do not leave broken model paths or missing-texture warnings.
+- Use development placeholders only when necessary; clearly mark them and replace them before final acceptance.
+
+## 2.4 No fake completion
+
+- Do not claim the game is realistic merely because it uses PBR materials or post-processing.
+- Do not claim an asset is loaded until it has been verified in the running game.
+- Do not claim a visual effect works based only on code compilation.
+- Run the game and inspect screenshots after each visual milestone.
+- Fix visual regressions before moving to the next phase.
+
+---
+
+# 3. Art Direction
+
+## 3.1 Target look
+
+Aim for **semi-realistic, grounded, cinematic outdoor realism** rather than cartoon low-poly graphics or an expensive photorealistic simulation.
+
+Visual characteristics:
+- Natural forest colors with varied greens and browns.
+- Believable dirt, gravel, rock, wood, metal, rubber and painted surfaces.
+- Rich but controlled sunlight and shadow.
+- Atmospheric depth between foreground, midground and distant hills.
+- Detailed near-field trail geometry.
+- Carefully composed first-person bike cockpit.
+- Restrained cinematic color grading.
+- Clear trail readability at riding speed.
+
+Avoid:
+- Flat unlit colors.
+- Oversaturated neon greens.
+- Repeated identical trees in obvious rows.
+- Huge low-detail primitive shapes.
+- Stretched or visibly tiled textures.
+- Excessive bloom, vignette or camera shake.
+- Overly dark trails where the player cannot see obstacles.
+- Excessive depth of field or motion blur during normal gameplay.
+
+## 3.2 Visual priorities
+
+Prioritize assets by what the player sees most:
+1. Trail directly ahead.
+2. Handlebar, grips, controls, gloves, arms and fork.
+3. Nearby rocks, roots, trail edges and vegetation.
+4. Trees and scenery beside the trail.
+5. Race barriers, signs and spectators.
+6. Distant forest and mountain background.
+
+Spend geometry and texture budget accordingly. Distant objects do not need the same detail as the bike cockpit or nearby trail.
+
+---
+
+# 4. Technical Rendering Requirements
+
+Adapt all implementation to the renderer already in the repository.
+
+## 4.1 Renderer configuration
+
+Where supported by the existing Three.js renderer:
+- Use an appropriate physically based rendering workflow.
+- Use ACES Filmic tone mapping or another tested cinematic tone mapping configuration.
+- Set output color space correctly (sRGB for display output).
+- Set exposure deliberately and tune it against actual scene lighting.
+- Use a sensible device pixel ratio cap.
+- Enable shadows selectively.
+- Use a consistent physically meaningful lighting scale.
+- Avoid changing renderer settings in multiple unrelated components.
+
+Document the final renderer configuration in `docs/RENDERING.md`.
+
+## 4.2 Lighting and atmosphere
+
+Implement a layered outdoor lighting setup:
+
+### Sun / key light
+- Directional sunlight at a low-to-moderate angle for a warm late-afternoon or golden-hour look.
+- Tune color temperature subtly; avoid orange over-saturation.
+- Cast shadows from important objects.
+- Use a practical shadow map resolution and shadow camera bounds.
+- Prefer selective shadow casting for performance.
+- Ensure the bike and trail remain readable.
+
+### Ambient and environment lighting
+- Use an outdoor HDR environment map or a suitable procedural sky plus environment lighting.
+- Use the environment for reflections and ambient fill where supported.
+- Do not use an HDRI as a replacement for a visible sky if the result looks like a static studio backdrop.
+- Avoid conflicting lighting directions between the sky, environment and directional light.
+
+### Sky and distance
+- Replace a flat solid-color background with a suitable sky.
+- Add atmospheric fog that blends distant forest and hills into the horizon.
+- Tune fog density and color to match the sky and time of day.
+- Keep nearby obstacles clear and readable.
+- Add distant mountain/forest silhouettes where they improve depth.
+
+### Shadow quality
+- Use soft-looking shadows where feasible.
+- Avoid huge shadow maps and expensive cascades unless profiling justifies them.
+- Consider baked shadows or ambient occlusion for static scenery.
+- Ensure shadow acne and peter-panning are controlled.
+
+## 4.3 PBR materials
+
+Use physically based materials for major surfaces. Use appropriate maps only where they add visible value.
+
+Typical maps:
+- Base color / albedo.
+- Normal.
+- Roughness.
+- Ambient occlusion (AO), where supported by the material pipeline.
+- Metallic, only for genuinely metallic surfaces.
+- Height/displacement, only where geometry and performance justify it.
+
+Material guidelines:
+- Dirt: rough, non-metallic, varied color and fine surface normal.
+- Gravel: rough surface with visible aggregate variation.
+- Rock: varied roughness, subtle normal detail and natural color variation.
+- Grass: varied green/brown tones; avoid a uniform bright-green carpet.
+- Wood: grain direction, roughness and edge wear.
+- Rubber: dark, mostly rough material with subtle normal detail.
+- Painted bike frame: controlled clearcoat or smoothness where appropriate, with realistic roughness.
+- Metal parts: metallic response only on actual metal components.
+
+Do not assign a full set of maps to every object indiscriminately. Reuse texture sets and materials intelligently.
+
+### UV and texture checks
+- Inspect UVs for stretching.
+- Set correct texture color spaces.
+- Set normal-map type and orientation correctly.
+- Set appropriate repeat/wrap values.
+- Use mipmaps and sensible texture resolution.
+- Use compressed texture formats if the pipeline supports them.
+- Avoid huge 4K textures on small props.
+
+---
+
+# 5. Terrain and Trail Upgrade
+
+The trail is the main gameplay surface and must receive high visual priority.
+
+## 5.1 Geometry
+
+Upgrade the existing trail with:
+- Smooth but varied elevation.
+- Realistic trail width changes.
+- Banked berms and corners.
+- Rounded trail shoulders.
+- Small bumps and undulations.
+- Rock and root protrusions where gameplay allows.
+- Wooden bridges and ramps where appropriate.
+- Clear transitions between dirt, gravel, rock and wood.
+
+Avoid a perfectly flat ribbon with a texture stretched over it.
+
+## 5.2 Surface blending
+
+Create visual transitions between:
+- Main dirt track.
+- Gravel shoulders.
+- Grass and forest floor.
+- Exposed rocks.
+- Wood structures.
+
+Use vertex colors, blended materials, decals or geometry overlays as appropriate to the current engine.
+
+Do not create visible hard seams between every surface.
+
+## 5.3 Tire tracks and dust
+
+Add subtle tire tracks or decals only where appropriate:
+- Use decals or material variation on suitable track sections.
+- Avoid placing tracks uniformly across the whole trail.
+- Emit dust/gravel particles during wheel slip, braking or loose-surface riding.
+- Scale particle intensity with speed and surface type.
+- Pool particles and cap their count.
+
+Visual effects must not change the underlying physics unless deliberately integrated.
+
+---
+
+# 6. Bicycle and Rider Asset Upgrade
+
+## 6.1 Bike asset
+
+Replace the crude bicycle placeholder with a suitable licensed or original mountain-bike model.
+
+Required visible details:
+- Frame.
+- Front fork and suspension stanchions.
+- Front wheel and tire.
+- Handlebar and stem.
+- Grips.
+- Brake levers.
+- Cables/hoses where visible.
+- Front brake rotor and hub where visible.
+- Pedals/crank only if visible from the selected camera.
+- Appropriate materials for paint, rubber and metal.
+
+The model must have a sensible origin, scale and orientation. Document its forward axis and wheel/handlebar pivots.
+
+## 6.2 First-person cockpit
+
+The first-person cockpit is a signature part of this game:
+- Handlebar in the lower foreground.
+- Both grips and brake levers visible.
+- Rider's gloved hands and forearms.
+- Fork/front bike area visible where the camera composition permits.
+- Bike movement reflected in handlebar and fork animation.
+- No camera clipping through the cockpit.
+- No cockpit element obscuring the trail.
+
+If a complete rider model is unavailable, use separately rigged or well-aligned arm/hand assets. Do not use static flat images as a substitute for 3D arms.
+
+## 6.3 Animation
+
+Animate:
+- Handlebar rotation.
+- Front fork compression/rebound.
+- Wheel rotation.
+- Bike lean.
+- Rider arm pose.
+- Rider weight shift where a rig is available.
+- Landing response.
+
+For third-person mode, use a complete rider-and-bike model with a rig or a model whose components can be animated convincingly. Do not pretend a first-person cockpit model is a complete third-person bike.
+
+---
+
+# 7. Environment Asset Pipeline
+
+## 7.1 Replace final-use primitive scenery
+
+Do not build final trees, spectators, rocks or the bicycle out of basic cones, cylinders and spheres.
+
+Use external GLB/GLTF assets for hero and repeated scenery objects.
+
+Exceptions:
+- Simple invisible collision shapes.
+- Debug visualizations.
+- Small procedural details where they are genuinely appropriate.
+- Temporary development placeholders, clearly tracked.
+
+## 7.2 Folder structure
+
+Create or adapt this structure:
+
+```text
+public/
+  assets/
+    models/
+      bike/
+      rider/
+      trees/
+      vegetation/
+      rocks/
+      trail/
+      props/
+      spectators/
+      environment/
+    textures/
+      terrain/
+      dirt/
+      gravel/
+      rock/
+      grass/
+      wood/
+      metal/
+      bike/
+    hdr/
+    audio/
+docs/
+  ASSET_CREDITS.md
+  ASSET_MANIFEST.md
+  RENDERING.md
+```
+
+## 7.3 Asset checklist
+
+Create `docs/ASSET_MANIFEST.md` with a row for each required asset, including:
+- Asset name.
+- Category.
+- Required format.
+- Required scale/orientation.
+- Required material maps.
+- License/source.
+- Status: Needed / Found / Downloaded / Integrated / Verified.
+- LOD availability.
+- Notes.
+
+### Required model categories
+
+**Bike and rider**
+- 1 mountain bike GLB/GLTF with separated or riggable components.
+- 1 first-person handlebar/cockpit asset, if not included in the bike model.
+- 1 pair of rider arms and gloves suitable for first-person view.
+- 1 complete rider model/rig for third-person mode, if third-person is implemented.
+
+**Forest**
+- 3–5 visually distinct pine/conifer tree variants.
+- 2–4 smaller vegetation/bush variants.
+- 3–5 rock/boulder variants.
+- 2–3 fallen log/root variants.
+- Ground vegetation/fern/grass clumps as appropriate.
+
+**Trail and race props**
+- Wooden bridge segment.
+- Wooden ramp/jump.
+- Race barrier.
+- Trail sign/marker.
+- Start gate.
+- Finish gate.
+- Flag/banner.
+- Optional spectator/crowd models.
+
+Do not download every asset before confirming scale, license, visual style and performance suitability. Start with a small representative set and validate it in the scene.
+
+## 7.4 PBR texture checklist
+
+Create a texture manifest for:
+- Dirt trail.
+- Gravel.
+- Forest soil.
+- Grass/vegetation ground.
+- Rock.
+- Wood planks.
+- Painted metal.
+- Bike frame paint.
+- Rubber/tire.
+
+For each surface, identify whether the following maps are actually available and needed:
+- Base color.
+- Normal.
+- Roughness.
+- AO.
+- Height/displacement (optional).
+- Metallic (only if relevant).
+
+Use tileable textures for large terrain surfaces where appropriate. Check for visible repetition and texture stretching. Blend different materials instead of relying on one large stretched image.
+
+## 7.5 Instancing and LOD
+
+- Use instancing for repeated trees, bushes and rocks where compatible.
+- Randomize scale, rotation and selected material variation within natural limits.
+- Avoid obvious repeated patterns.
+- Use LODs or distance-based simplified representations.
+- Use frustum culling.
+- Do not instantiate objects that need unique complex animation without checking the rendering approach.
+- Keep nearby scenery detailed and distant scenery cheap.
+
+---
+
+# 8. Camera System
+
+Support both first-person and third-person camera modes.
+
+## 8.1 First-person mode — default
+
+This is the primary camera because it matches the supplied reference screenshots.
+
+Requirements:
+- Camera at plausible rider eye position.
+- Bike cockpit visible in lower frame.
+- Smooth pitch, yaw and roll response.
+- Subtle suspension/terrain response.
+- Controlled landing impulse.
+- Speed-related FOV adjustment kept modest.
+- Optional adjustable camera shake.
+- Avoid nausea-inducing movement.
+- Keep the trail and obstacles visible.
+
+## 8.2 Third-person chase mode — optional
+
+Requirements:
+- Camera follows behind and slightly above the rider.
+- Smooth spring-damped follow behaviour.
+- Smooth rotation around turns.
+- Camera collision avoidance against trees, terrain and obstacles.
+- Dynamic FOV widening at higher speed, within a controlled range.
+- Subtle shake on rough terrain and landings.
+- Bike and rider remain visible.
+- Camera does not cut through the terrain.
+
+Expose camera switching through a clearly documented control and settings option. Do not make third-person the default unless the user approves.
+
+## 8.3 Camera quality
+
+- Use damping based on elapsed time, not frame-dependent constants.
+- Avoid excessive camera lag that makes steering feel disconnected.
+- Provide a camera shake setting.
+- Test both cameras at low and high speeds, on jumps and during crashes.
+
+---
+
+# 9. Post-Processing Pipeline
+
+Use a restrained, performance-aware post-processing stack.
+
+Potential effects:
+- Bloom: subtle and limited to bright highlights.
+- SSAO: moderate radius and quality, only if performance allows.
+- Color grading: warm, natural contrast; avoid an exaggerated orange/teal filter.
+- Vignette: very subtle.
+- Motion blur: off by default or very restrained, if supported.
+- Depth of field: avoid during normal gameplay; optional for menus/cinematic moments only.
+
+Implementation rules:
+1. Inspect the current renderer and post-processing library before adding a new one.
+2. Avoid multiple overlapping post-processing systems.
+3. Add effects one at a time.
+4. Measure frame time before and after each effect.
+5. Provide a Low preset that disables expensive effects.
+6. Ensure UI remains sharp and readable.
+7. Do not add film grain or chromatic aberration merely for decoration.
+
+---
+
+# 10. HUD and UI Redesign
+
+Create a clean, high-contrast mountain-bike racing HUD. GTA-style clarity may inform typography and framing, but the interface should feel purpose-built for downhill riding.
+
+## 10.1 HUD elements
+
+Include:
+- Speed, prominently displayed.
+- Speed unit (km/h or mph) selected consistently.
+- Distance travelled or remaining.
+- Race timer.
+- Checkpoint/progress indicator.
+- Minimap or compact course map.
+- Optional gear/assist indicator only if the game actually models it.
+
+## 10.2 Minimap
+
+- Place in bottom-left by default.
+- Use a crisp rectangular or softly rounded frame.
+- Dark translucent background.
+- Clear trail/course line.
+- Directional player arrow.
+- Checkpoint and finish markers.
+- Rotate map or player arrow consistently; document which.
+- Ensure it is readable without covering important gameplay.
+
+## 10.3 Typography and layout
+
+- Use a bold, condensed typeface for key numbers if a properly licensed font is available.
+- Use strong contrast and restrained accent colors.
+- Keep UI margins consistent.
+- Avoid oversized labels and unnecessary decoration.
+- Use a subtle translucent panel only when it improves legibility.
+- Make HUD responsive to desktop and mobile aspect ratios.
+
+## 10.4 HUD behaviour
+
+- Speed updates from actual bike velocity.
+- Timer uses race state and pauses correctly.
+- Distance/progress comes from track data, not an unrelated estimate.
+- Checkpoint indicators update only when a checkpoint is passed.
+- Hide or simplify HUD elements in menus and results screens.
+
+---
+
+# 11. Audio and Environmental Feedback
+
+Add or improve:
+- Tire rolling sound by surface.
+- Freewheel/drivetrain sound.
+- Wind intensity based on speed.
+- Suspension and landing impacts.
+- Gravel/dirt spray.
+- Checkpoint and finish feedback.
+- Forest ambience.
+- Crowd ambience near race areas.
+
+Use licensed or original audio. Provide mute and volume settings. Start audio only after a user gesture if browser autoplay rules require it.
+
+---
+
+# 12. Performance and Graphics Profiles
+
+The game is developed in a cloud environment, but it runs on the player's local browser. Cloud development does not remove client GPU/CPU requirements.
+
+The known local target includes an Intel Core i3-5005U, 4 GB RAM and integrated graphics. Treat this as a low-end compatibility target, not a guaranteed performance benchmark.
+
+## 12.1 Graphics presets
+
+### Low
+- Lower device pixel ratio.
+- Reduced tree and vegetation density.
+- Reduced view distance.
+- Shadows disabled or limited to the most important objects.
+- SSAO and bloom disabled.
+- Reduced particle count.
+- Lower texture resolution where alternatives exist.
+- Simplified distant scenery.
+
+### Medium
+- Moderate render resolution.
+- Instanced forest.
+- Selective shadows.
+- Moderate texture quality.
+- Subtle post-processing.
+- Moderate particle count.
+
+### High
+- Higher render resolution.
+- More detailed LODs.
+- Better shadow quality.
+- Higher vegetation density.
+- Optional SSAO and bloom.
+- More environmental particles.
+
+## 12.2 Technical performance rules
+
+- Cap pixel ratio to a configurable maximum.
+- Reuse materials and geometries.
+- Use instancing for repeated assets.
+- Use LODs and distance culling.
+- Pool particles.
+- Avoid per-frame allocations in hot loops.
+- Avoid unnecessary React state updates on every frame.
+- Keep physics and rendering responsibilities separated.
+- Profile actual browser frame times.
+- Do not assume a successful cloud build means smooth local gameplay.
+
+Record performance measurements in `docs/STATUS.md`:
+- Device/browser tested.
+- Graphics preset.
+- Average or observed FPS.
+- Major frame-time spikes.
+- Memory observations if available.
+
+---
+
+# 13. Phased Refactor Plan
+
+Do not implement all upgrades in one giant change. Complete and verify each phase before proceeding.
+
+## Phase 0 — Visual and Technical Audit
+
+**Goal:** Understand the existing game and identify the real causes of its low-quality appearance.
+
+Tasks:
+1. Run the current game.
+2. Capture screenshots from the main menu, gameplay, bike/cockpit, track and results if present.
+3. Inspect the scene graph and asset inventory.
+4. Identify primitive placeholder objects.
+5. Inspect lighting, tone mapping, color space, materials, fog and shadows.
+6. Inspect camera position, clipping and smoothing.
+7. Inspect HUD layout and data sources.
+8. Measure baseline performance if possible.
+9. Identify existing working gameplay features that must be preserved.
+
+Deliver:
+- `docs/VISUAL_AUDIT.md`
+- Initial `docs/ASSET_MANIFEST.md`
+- Baseline screenshots
+- Prioritized refactor plan
+
+Acceptance:
+- The current visual problems are documented with evidence.
+- No major implementation changes have been made yet.
+
+## Phase 1 — Rendering Foundation
+
+**Goal:** Establish a coherent rendering pipeline.
+
+Tasks:
+1. Configure color management and tone mapping.
+2. Establish exposure and lighting conventions.
+3. Add sky/environment lighting.
+4. Add directional sunlight.
+5. Add atmospheric fog.
+6. Establish shadow settings.
+7. Add graphics preset configuration.
+
+Acceptance:
+- Scene no longer looks flat or unlit.
+- Materials and lighting respond consistently.
+- Trail remains readable.
+- Low preset remains usable.
+
+## Phase 2 — Materials and Terrain
+
+**Goal:** Replace flat surfaces with believable terrain materials and geometry.
+
+Tasks:
+1. Audit terrain UVs and mesh geometry.
+2. Add dirt, gravel, grass, rock and wood PBR materials.
+3. Correct texture color spaces and normal maps.
+4. Blend trail and shoulder surfaces.
+5. Add geometry variation, roots and rocks where appropriate.
+6. Add subtle tire marks and dust effects.
+7. Verify material scale and texture repetition.
+
+Acceptance:
+- No obvious stretched textures.
+- Ground surfaces are visually distinguishable.
+- Trail edges blend naturally into surroundings.
+- No major physics/collision regression.
+
+## Phase 3 — Hero Bike and Cockpit
+
+**Goal:** Upgrade the bicycle, hands and foreground presentation.
+
+Tasks:
+1. Source or integrate a suitable licensed bike model.
+2. Validate scale, orientation, pivot points and materials.
+3. Add/adjust cockpit, gloves and arms.
+4. Animate handlebars, wheels and fork.
+5. Connect visual movement to existing physics state.
+6. Test first-person camera framing.
+
+Acceptance:
+- Bike no longer looks like a collection of primitive shapes.
+- Cockpit is visible and correctly aligned.
+- Steering and suspension visibly respond.
+- The trail remains unobstructed.
+
+## Phase 4 — Forest and Race Environment
+
+**Goal:** Replace placeholder scenery with detailed, varied assets.
+
+Tasks:
+1. Integrate a small set of quality tree, rock and vegetation models.
+2. Add instancing and LOD.
+3. Add wooden structures and race barriers.
+4. Add flags, trail signs and start/finish dressing.
+5. Add spectator assets where performance allows.
+6. Add distant hills and forest layers.
+7. Vary placement, rotation and scale naturally.
+
+Acceptance:
+- The environment has depth and visual variety.
+- Repeated assets do not form obvious patterns.
+- Nearby assets are detailed; distant assets are economical.
+- Performance remains acceptable.
+
+## Phase 5 — Camera and Animation
+
+**Goal:** Make the ride visually immersive.
+
+Tasks:
+1. Refine first-person camera.
+2. Add controlled terrain response and landing impulse.
+3. Add adjustable camera shake.
+4. Add optional third-person chase camera.
+5. Add spring-damped chase camera movement.
+6. Add camera collision avoidance.
+7. Add speed-dependent FOV within safe limits.
+8. Test turns, jumps, landings and crashes.
+
+Acceptance:
+- First-person is the default.
+- Third-person can be toggled.
+- Camera remains stable and readable.
+- No severe clipping or excessive shake.
+
+## Phase 6 — Post-Processing and Color Grade
+
+**Goal:** Add a restrained cinematic finish.
+
+Tasks:
+1. Add subtle bloom.
+2. Add SSAO only if supported and performant.
+3. Apply natural warm color grading.
+4. Add very subtle vignette.
+5. Keep UI crisp.
+6. Add effect toggles to quality presets.
+7. Compare before/after screenshots.
+
+Acceptance:
+- Effects improve depth and atmosphere.
+- Highlights are not blown out.
+- Blacks are not crushed.
+- The trail remains readable.
+- Low preset disables expensive effects.
+
+## Phase 7 — HUD Redesign
+
+**Goal:** Replace the existing basic HUD with a professional downhill racing interface.
+
+Tasks:
+1. Redesign speed display.
+2. Add timer and distance/progress.
+3. Add rectangular minimap.
+4. Add directional player marker.
+5. Add checkpoint/finish indicators.
+6. Improve typography and spacing.
+7. Make HUD responsive.
+8. Verify all displayed values use real game state.
+
+Acceptance:
+- HUD is clear at a glance.
+- No placeholder or fabricated values.
+- HUD does not obstruct the trail.
+- Menu, pause and results screens remain functional.
+
+## Phase 8 — Audio and Effects
+
+**Goal:** Add environmental and riding feedback.
+
+Tasks:
+1. Add surface-dependent tire sound.
+2. Add wind and drivetrain sound.
+3. Add suspension and landing sounds.
+4. Add dust/gravel particles.
+5. Add checkpoint and finish feedback.
+6. Add volume and mute controls.
+
+Acceptance:
+- Audio corresponds to actual game events.
+- No uncontrolled audio loops.
+- Effects are pooled and performance-aware.
+
+## Phase 9 — Optimization and Compatibility
+
+**Goal:** Make the upgraded game practical on modest hardware.
+
+Tasks:
+1. Profile Low, Medium and High presets.
+2. Tune pixel ratio and render resolution.
+3. Tune shadows and fog.
+4. Tune instancing, LOD and view distance.
+5. Optimize textures and GLB files.
+6. Check memory and asset loading.
+7. Test supported desktop browsers.
+8. Fix regressions.
+
+Acceptance:
+- All graphics presets work.
+- Low preset is the baseline for integrated graphics.
+- No severe stuttering or runaway memory use during a normal race.
+- Known limitations are documented.
+
+## Phase 10 — Final Visual QA
+
+**Goal:** Verify the final result rather than trusting code inspection.
+
+Tasks:
+1. Capture screenshots at consistent camera positions.
+2. Compare with Phase 0 baseline.
+3. Check start gate, normal trail, tight corner, jump, landing, forest vista and finish.
+4. Check first-person and third-person modes.
+5. Check HUD at supported aspect ratios.
+6. Run the full race.
+7. Check console and network errors.
+8. Verify every asset path and license record.
+9. Fix remaining high-priority visual defects.
+
+Acceptance:
+- Game is visually coherent.
+- Core gameplay still works.
+- No missing critical assets.
+- No major visual or runtime errors.
+- Final status report includes evidence and limitations.
+
+---
+
+# 14. Required Documentation
+
+Maintain these files:
+
+- `docs/VISUAL_AUDIT.md` — initial visual problems and baseline evidence.
+- `docs/ASSET_MANIFEST.md` — exact model and texture inventory/status.
+- `docs/ASSET_CREDITS.md` — sources, creators, licenses and attribution.
+- `docs/RENDERING.md` — renderer, tone mapping, lighting and post-processing configuration.
+- `docs/STATUS.md` — phase status, tests, screenshots and known issues.
+- `docs/CHANGELOG.md` — meaningful changes by milestone.
+
+---
+
+# 15. Phase Completion Report
+
+At the end of every phase, use this exact format:
+
+```text
+PHASE:
+STATUS: Complete / Partially complete / Blocked
+
+VISUAL CHANGES:
+- ...
+
+FUNCTIONALITY PRESERVED:
+- ...
+
+FILES CHANGED:
+- ...
+
+ASSETS ADDED:
+- Name, source, license, file path
+
+SCREENSHOTS:
+- Before:
+- After:
+
+TESTS:
+- Build:
+- Type check:
+- Lint:
+- Browser test:
+- Manual test:
+
+PERFORMANCE:
+- Device/browser:
+- Graphics preset:
+- Observed FPS/frame time:
+- Known bottlenecks:
+
+KNOWN ISSUES:
+- ...
+
+NEXT PHASE:
+- ...
+```
+
+Do not mark a phase complete if its acceptance criteria have not been met.
+
+---
+
+# 16. First Claude Code Prompt
+
+Start with Phase 0 only.
+
+```text
+Read VISUAL_REFACTOR.md completely.
+
+We already have a working game, but its current presentation looks flat, low-poly and unfinished.
+
+Your first task is to audit the existing project and running game. Do not immediately rewrite the renderer or replace the whole project.
+
+1. Inspect the current architecture and rendering stack.
+2. Run the existing game.
+3. Capture baseline screenshots where browser tooling permits.
+4. Inspect the current camera, lighting, materials, terrain, bike, scenery, HUD and asset pipeline.
+5. Identify which visuals are procedural primitives and which are real assets.
+6. Record baseline performance if measurable.
+7. Identify gameplay systems that must not be broken.
+8. Create docs/VISUAL_AUDIT.md and docs/ASSET_MANIFEST.md.
+9. Recommend a prioritized, technically compatible refactor plan.
+
+Do not start Phase 1 until the audit is complete and the plan is presented.
+
+Preserve all existing gameplay and working functionality. Do not claim visual or performance improvements without running and inspecting the game.
+```
+
+---
+
+# 17. Final Definition of Success
+
+The finished game should:
+
+- Clearly read as a first-person downhill mountain biking game.
+- Have a detailed, believable bicycle cockpit.
+- Have a convincing forest trail with varied geometry and PBR surfaces.
+- Use natural outdoor lighting and atmospheric depth.
+- Offer both first-person and optional third-person camera modes.
+- Have a polished, readable racing HUD.
+- Preserve the existing riding mechanics and race flow.
+- Use licensed, optimized 3D assets rather than primitive final scenery.
+- Offer Low, Medium and High graphics settings.
+- Run as well as practical on modest integrated graphics.
+
+**Priority order:**
+
+Visual audit -> lighting foundation -> terrain/materials -> bicycle/cockpit -> environment assets -> camera/animation -> post-processing -> HUD -> audio -> optimization -> final QA.
+
+Do not sacrifice gameplay correctness or trail readability for cinematic effects.
+"""
+
+
